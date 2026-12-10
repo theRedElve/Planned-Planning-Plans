@@ -109,7 +109,12 @@ async function run(){
 el('rerun').addEventListener('click',run);
 window.addEventListener('online',run);
 window.addEventListener('offline',run);
-if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js',{scope:'./'})
+    .then(()=>navigator.serviceWorker.ready)
+    .then(()=>run())
+    .catch(()=>{});
+}
 run();
 </script>
 </body>
