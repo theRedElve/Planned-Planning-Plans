@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161A20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="连通测试">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<title>连通性测试 · ToDos</title>
+<style>
+:root{
+  --bg:#F5F6F8;--card:#FFFFFF;--ink:#161A20;--ink2:#464D57;--muted:#7B8390;
+  --line:#E8EAEE;--green:#0E8A5F;--green-soft:#EAF7F1;--amber:#A9771C;--amber-soft:#FBF4E6;
+  --red:#C7433C;--red-soft:#FCF0EF;--accent:#2F6BFF;
+  --sans:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;padding:24px 18px calc(40px + env(safe-area-inset-bottom))}
+.wrap{max-width:680px;margin:0 auto}
+h1{font-size:22px;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px;box-shadow:0 1px 2px rgba(22,26,32,.04)}
+.status{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--green-soft)}
+.checks{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.check{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#FAFBFC;font-size:14px}
+.check .icon{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.check.ok .icon{background:var(--green)}
+.check.warn .icon{background:var(--amber)}
+.check.bad .icon{background:var(--red)}
+.check .body{flex:1;min-width:0}
+.check .name{font-weight:600}
+.check .desc{color:var(--muted);font-size:12.5px;margin-top:2px;word-break:break-word}
+.btn{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:46px;border:0;border-radius:10px;background:var(--ink);color:#fff;font-size:15px;font-weight:600;margin-top:16px}
+.hint{background:var(--green-soft);color:var(--green);border-radius:10px;padding:12px 14px;font-size:13px;margin-top:12px;line-height:1.7}
+.mono{font-family:var(--mono);font-size:12px;color:var(--ink2);word-break:break-all}
+.foot{color:var(--muted);font-size:12px;margin-top:16px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>连通性测试</h1>
+  <div class="sub">用于确认 iPhone / iPad 能否正常访问 GitHub Pages 并添加到主屏幕</div>
+
+  <div class="card">
+    <div class="status"><span class="dot" id="dot"></span><span id="title">正在检测…</span></div>
+    <div class="checks" id="checks"></div>
+    <button class="btn" id="rerun" type="button">重新检测</button>
+  </div>
+
+  <div class="hint">
+    <b>添加到主屏幕：</b>在 Safari 中点击底部「分享」按钮 → 下滑找到「添加到主屏幕」→ 确认添加。之后可以像 App 一样全屏打开。
+  </div>
+
+  <div class="card">
+    <div class="check" style="border:0;background:transparent;padding:0">
+      <div class="body">
+        <div class="name">设备与环境</div>
+        <div class="desc mono" id="env"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">本页不收集、不上传任何数据。</div>
+</div>
+
+<script>
+function el(id){return document.getElementById(id);}
+function addCheck(name,state,desc){
+  const box=document.createElement('div');
+  box.className='check '+state;
+  box.innerHTML='<span class="icon">'+(state==='ok'?'✓':state==='warn'?'!':'×')+'</span>'
+    +'<div class="body"><div class="name">'+name+'</div><div class="desc">'+desc+'</div></div>';
+  el('checks').appendChild(box);
+}
+function lsOK(){
+  try{const k='__ios_test__';localStorage.setItem(k,String(Date.now()));const ok=!!localStorage.getItem(k);localStorage.removeItem(k);return ok;}catch(e){return false;}
+}
+function swStatus(){
+  if(!('serviceWorker' in navigator))return Promise.resolve('unsupported');
+  return navigator.serviceWorker.getRegistration('./').then(r=>r?(r.active?'active':(r.installing?'installing':'registered')):'none').catch(()=> 'error');
+}
+async function run(){
+  el('checks').innerHTML='';
+  const https=location.protocol==='https:';
+  const ls=lsOK();
+  const online=navigator.onLine;
+  const sw=await swStatus();
+  addCheck('页面已加载', 'ok', '当前地址：'+location.href);
+  addCheck('HTTPS 安全连接', https?'ok':'warn', https?'已启用':'当前不是 HTTPS，PWA 安装和离线缓存会受限');
+  addCheck('本地存储可用', ls?'ok':'bad', ls?'localStorage 读写正常':'localStorage 不可用，数据无法保存');
+  addCheck('离线缓存（Service Worker）', sw==='active'?'ok':(sw==='unsupported'?'bad':'warn'), '状态：'+sw);
+  addCheck('网络状态', online?'ok':'warn', online?'在线':'当前离线（已加载的页面仍可用）');
+  el('dot').style.background=ls&&https?'#0E8A5F':'#A9771C';
+  el('title').textContent=ls&&https?'连通正常':'存在需要留意的项目';
+  const ua=navigator.userAgent;
+  const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  el('env').textContent=[
+    '屏幕：'+window.screen.width+'×'+window.screen.height+'（视口 '+window.innerWidth+'×'+window.innerHeight+'）',
+    '像素比：'+(window.devicePixelRatio||1),
+    '显示模式：'+(standalone?'独立 App 窗口':'Safari 浏览器'),
+    'UA：'+ua
+  ].join('\n');
+}
+el('rerun').addEventListener('click',run);
+window.addEventListener('online',run);
+window.addEventListener('offline',run);
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});}
+run();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "ToDos 连通性测试",
+  "short_name": "连通测试",
+  "description": "用于确认 iPhone / iPad 访问与添加到主屏幕是否正常",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F6F8",
+  "theme_color": "#161A20",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
